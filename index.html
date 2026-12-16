@@ -168,17 +168,21 @@ function editableTitle(ev,ses){
   span.className='lbl'; span.textContent=ev.label||'Séance';
   span.title='Cliquer pour modifier le titre';
   span.onclick=e2=>{
-    e2.stopPropagation();
+    e2.stopPropagation();           // ne déclenche PAS la coche ✅
     const inp=document.createElement('input');
     inp.value=span.textContent;
+    inp.onclick=k=>k.stopPropagation();   // clic dans le champ : ne remonte pas
     span.replaceWith(inp); inp.focus(); inp.select();
     const valid=()=>{
       ev.label=inp.value.trim()||'Séance'; save();
       inp.replaceWith(span); span.textContent=ev.label; render();
     };
     inp.onblur=valid;
-    inp.onkeydown=k=>{if(k.key==='Enter')inp.blur(); if(k.key==='Escape'){inp.onblur=null;inp.replaceWith(span)}};
-    k=>k.stopPropagation();
+    inp.onkeydown=k=>{
+      k.stopPropagation();          // touches tapées : ne remontent pas
+      if(k.key==='Enter')inp.blur();
+      if(k.key==='Escape'){inp.onblur=null;inp.replaceWith(span)}
+    };
   };
   return span;
 }
