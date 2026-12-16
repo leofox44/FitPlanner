@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1222">
+<title>FitPlanner 🏋️</title>
+<style>
+:root{
+  --bg:#0f1222; --card:#1a1e33; --card2:#232848; --txt:#eef0ff; --muted:#8b90b5;
+  --accent:#7c5cff; --accent2:#00d4b8; --planned:#7c5cff; --done:#00d4b8; --water:#3aa7ff;
+  --danger:#ff5c7a; --radius:14px; --work:#ffa23a;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:90px}
+header{padding:18px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:1.4rem;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav.views{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:30px}
+nav.views button{border:0;background:transparent;color:var(--muted);padding:7px 16px;border-radius:20px;cursor:pointer;font-weight:600}
+nav.views button.active{background:var(--accent);color:#fff}
+.toolbar{display:flex;justify-content:center;align-items:center;gap:14px;padding:6px 20px 14px}
+.toolbar button{background:var(--card2);border:0;color:var(--txt);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:1rem}
+.toolbar h2{font-size:1.1rem;text-transform:capitalize}
+main{max-width:1100px;margin:0 auto;padding:0 14px}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.grid7 .head{text-align:center;color:var(--muted);font-size:.75rem;padding-bottom:4px;text-transform:uppercase}
+.day{background:var(--card);border-radius:var(--radius);min-height:90px;padding:8px;position:relative;cursor:pointer;transition:.2s}
+.day:hover{outline:2px solid var(--accent)}
+.day .num{font-size:.85rem;font-weight:700;color:var(--muted)}
+.day.today .num{color:var(--accent2)}
+.day.other{opacity:.35}
+.ev{font-size:.7rem;border-radius:7px;padding:3px 6px;margin-top:4px;color:#fff;background:var(--planned);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.done{background:var(--done)}
+.wchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.wchip{width:18px;height:18px;border-radius:50%;border:2px solid var(--water);font-size:.6rem;display:flex;align-items:center;justify-content:center;cursor:pointer;color:transparent}
+.wchip.full{background:var(--water);color:#fff}
+.wchip.work{border-color:var(--work);color:transparent}
+.wchip.work.full{background:var(--work);color:#fff}
+/* year */
+.yeargrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.monthmini{background:var(--card);border-radius:var(--radius);padding:10px}
+.monthmini h3{text-align:center;font-size:.85rem;margin-bottom:8px}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:.65rem;text-align:center}
+.mgrid span{padding:3px 0;border-radius:5px}
+.mgrid .p{background:var(--planned)} .mgrid .d{background:var(--done)} .mgrid .w{color:var(--water);font-weight:700}
+.mgrid .e{color:var(--muted)}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.overlay.show{display:flex}
+.modal{background:var(--card);border-radius:var(--radius);width:100%;max-width:420px;max-height:88vh;overflow:auto;padding:20px}
+.modal h3{margin-bottom:14px}
+label{display:block;font-size:.75rem;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid #33395f;color:var(--txt);padding:9px;border-radius:9px;font-size:.9rem}
+textarea{resize:vertical;min-height:60px}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff;margin-top:14px;width:100%}
+.btn.ghost{background:var(--card2);color:var(--muted)}
+.btn.danger{background:var(--danger)}
+.list{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:9px;padding:8px 10px;margin-top:6px;font-size:.85rem}
+.list button{margin-left:auto;background:none;border:0;cursor:pointer;font-size:.9rem;color:var(--muted)}
+.list button:hover{color:var(--danger)}
+.fab{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff;font-size:1.6rem;cursor:pointer;box-shadow:0 6px 20px rgba(124,92,255,.5)}
+.evbtn{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:9px;padding:8px 10px;margin-top:6px;font-size:.85rem;cursor:pointer}
+.evbtn.done .t{text-decoration:line-through;color:var(--muted)}
+.legend{display:flex;gap:14px;justify-content:center;font-size:.75rem;color:var(--muted);padding:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>FitPlanner 🏋️‍♀️</h1>
+  <nav class="views">
+    <button data-v="week" class="active">Semaine</button>
+    <button data-v="month">Mois</button>
+    <button data-v="year">Année</button>
+    <button data-v="sessions">Séances</button>
+    <button data-v="sports">Sports</button>
+  </nav>
+</header>
+<div class="toolbar">
+  <button id="prev">◀</button><h2 id="periodTitle"></h2><button id="next">▶</button>
+  <button id="todayBtn" style="width:auto;padding:0 12px">Aujourd'hui</button>
+</div>
+<div class="legend"><span><i class="dot" style="background:var(--planned)"></i>Planifiée</span><span><i class="dot" style="background:var(--done)"></i>Réalisée</span><span><i class="dot" style="background:var(--water)"></i>Water 2,5L ✓</span><span><i class="dot" style="background:var(--work)"></i>Work ✓</span></div>
+<main id="main"></main>
+<button class="fab" id="fab">+</button>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+/* ===== STOCKAGE ===== */
+let state = JSON.parse(localStorage.getItem('fitplanner')||'null') || {
+  sports:['Renfo','Pilates','Cardio','Running','Vélo','Rando'],
+  sessions:[],
+  events:[],
+  water:{},
+  work:{}
+};
+const save=()=>localStorage.setItem('fitplanner',JSON.stringify(state));
+/* Sécurité : compat avec les anciennes données enregistrées */
+state.water = state.water || {};
+state.work  = state.work  || {};
+state.sessions = state.sessions || [];
+state.events   = state.events   || [];
+state.sports   = state.sports   || [];
+save();
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fr={weekdays:['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],months:['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']};
+
+let view='week', ref=new Date();
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function monday(d){const x=new Date(d);const j=(x.getDay()+6)%7;return addDays(x,-j)}
+
+/* ===== NAVIGATION ===== */
+$('#prev').onclick=()=>shift(-1); $('#next').onclick=()=>shift(1);
+$('#todayBtn').onclick=()=>{ref=new Date();render()};
+function shift(n){
+  if(view==='week')ref=addDays(ref,n*7);
+  else if(view==='month')ref.setMonth(ref.getMonth()+n);
+  else if(view==='year')ref.setFullYear(ref.getFullYear()+n);
+  render();
+}
+document.querySelectorAll('nav.views button').forEach(b=>b.onclick=()=>{
+  view=b.dataset.v;
+  document.querySelectorAll('nav.views button').forEach(x=>x.classList.toggle('active',x===b));
+  render();
+});
+
+/* ===== RENDU ===== */
+function render(){
+  const m=$('#main'); m.innerHTML='';
+  if(view==='week')renderWeek(m);
+  else if(view==='month')renderMonth(m);
+  else if(view==='year')renderYear(m);
+  else if(view==='sessions')renderSessions(m);
+  else renderSports(m);
+}
+function periodTitle(){
+  if(view==='week'){const s=monday(ref),e=addDays(s,6);
+    return `${s.getDate()} ${fr.months[s.getMonth()].toLowerCase()} → ${e.getDate()} ${fr.months[e.getMonth()].toLowerCase()} ${e.getFullYear()}`;}
+  if(view==='month')return `${fr.months[ref.getMonth()]} ${ref.getFullYear()}`;
+  if(view==='year')return ref.getFullYear();
+  return '';
+}
+function dayEvents(dateIso){return state.events.filter(e=>e.date===dateIso)}
+function renderWeek(m){
+  $('#periodTitle').textContent=periodTitle();
+  const g=document.createElement('div');g.className='grid7';
+  fr.weekdays.forEach(w=>{const h=document.createElement('div');h.className='head';h.textContent=w;g.appendChild(h)});
+  const s=monday(ref);
+  for(let i=0;i<7;i++){
+    const d=addDays(s,i), di=iso(d);
+    const cell=document.createElement('div');
+    cell.className='day'+(di===iso(new Date())?' today':'');
+    cell.innerHTML=`<div class="num">${d.getDate()}</div>`;
+    dayEvents(di).forEach(ev=>{
+      const ses=state.sessions.find(x=>x.id===ev.sessionId); if(!ses)return;
+      const e=document.createElement('div');e.className='ev'+(ev.done?' done':'');e.textContent=`${ses.sport} • ${ses.dur}′`;
+      e.onclick=ev2=>{ev2.stopPropagation();ev.done=!ev.done;save();render()};
+      cell.appendChild(e);
+    });
+    const w=document.createElement('div');w.className='wchips';
+    const wc=document.createElement('div');wc.className='wchip'+(state.water[di]?' full':'');wc.textContent='💧';
+    wc.onclick=ev2=>{ev2.stopPropagation();state.water[di]=!state.water[di];save();render()};
+    w.appendChild(wc);
+    const wk=document.createElement('div');wk.className='wchip work'+(state.work[di]?' full':'');wk.textContent='💼';
+    wk.onclick=ev2=>{ev2.stopPropagation();state.work[di]=!state.work[di];save();render()};
+    w.appendChild(wk);cell.appendChild(w);
+    cell.onclick=()=>openDay(di);
+    g.appendChild(cell);
+  }
+  m.appendChild(g);
+}
+function renderMonth(m){
+  $('#periodTitle').textContent=periodTitle();
+  const g=document.createElement('div');g.className='grid7';
+  fr.weekdays.forEach(w=>{const h=document.createElement('div');h.className='head';h.textContent=w;g.appendChild(h)});
+  const first=new Date(ref.getFullYear(),ref.getMonth(),1);
+  const start=monday(first);
+  const total=42;
+  for(let i=0;i<total;i++){
+    const d=addDays(start,i), di=iso(d);
+    const cell=document.createElement('div');
+    cell.className='day'+(d.getMonth()!==ref.getMonth()?' other':'')+(di===iso(new Date())?' today':'');
+    cell.innerHTML=`<div class="num">${d.getDate()}</div>`;
+    dayEvents(di).forEach(ev=>{
+      const ses=state.sessions.find(x=>x.id===ev.sessionId); if(!ses)return;
+      const e=document.createElement('div');e.className='ev'+(ev.done?' done':'');e.textContent=ses.sport;
+      e.onclick=ev2=>{ev2.stopPropagation();ev.done=!ev.done;save();render()};
+      cell.appendChild(e);
+    });
+    const chips=document.createElement('div');chips.style.cssText='display:flex;gap:3px;margin-top:4px';
+    if(state.water[di]){const w=document.createElement('div');w.className='wchip full';w.textContent='💧';chips.appendChild(w)}
+    if(state.work[di]){const k=document.createElement('div');k.className='wchip work full';k.textContent='💼';chips.appendChild(k)}
+    cell.appendChild(chips);
+    cell.onclick=()=>openDay(di);
+    g.appendChild(cell);
+  }
+  m.appendChild(g);
+}
+function renderYear(m){
+  $('#periodTitle').textContent=periodTitle();
+  const g=document.createElement('div');g.className='yeargrid';
+  for(let mo=0;mo<12;mo++){
+    const box=document.createElement('div');box.className='monthmini';
+    box.innerHTML=`<h3>${fr.months[mo]}</h3>`;
+    const grid=document.createElement('div');grid.className='mgrid';
+    ['L','M','M','J','V','S','D'].forEach(x=>{const s=document.createElement('span');s.className='e';s.textContent=x;grid.appendChild(s)});
+    const first=new Date(ref.getFullYear(),mo,1);const start=monday(first);
+    const nb=new Date(ref.getFullYear(),mo+1,0).getDate();
+    for(let i=0;i<42;i++){
+      const d=addDays(start,i),di=iso(d);
+      const s=document.createElement('span');
+      if(d.getMonth()!==mo){s.className='e';s.textContent='';}
+      else{
+        const evs=dayEvents(di);
+        if(evs.some(e=>e.done))s.className='d';
+        else if(evs.length)s.className='p';
+        const flags=(state.water[di]?'💧':'')+(state.work[di]?'💼':'');
+        s.textContent=flags || d.getDate();
+        s.style.color='';
+        if(flags)s.style.color='#fff';
+        if(di===iso(new Date()))s.style.outline='2px solid var(--accent2)';
+        s.style.cursor='pointer';
+        s.onclick=()=>{ref=new Date(d.getFullYear(),d.getMonth(),d.getDate());view='month';document.querySelectorAll('nav.views button').forEach(b=>b.classList.toggle('active',b.dataset.v==='month'));render()};
+      }
+      grid.appendChild(s);
+    }
+    box.appendChild(grid);g.appendChild(box);
+  }
+  m.appendChild(g);
+}
+function renderSessions(m){
+  $('#periodTitle').textContent='Mes séances';
+  if(!state.sessions.length)m.innerHTML='<p style="color:var(--muted);text-align:center;padding:30px">Aucune séance. Clique sur + pour en créer.</p>';
+  state.sessions.forEach(s=>{
+    const d=document.createElement('div');d.className='list';
+    d.innerHTML=`<div><b>${s.name}</b> — ${s.sport} • ${s.dur} min${s.link?` • <a href="${s.link}" target="_blank" style="color:var(--accent2)">lien 🔗</a>`:''}${s.desc?`<br><small style="color:var(--muted)">${s.desc}</small>`:''}</div>
+      <button>✏️</button><button>🗑️</button>`;
+    d.children[1].onclick=()=>openSession(s);
+    d.children[2].onclick=()=>{if(confirm('Supprimer cette séance ?')){state.sessions=state.sessions.filter(x=>x.id!==s.id);state.events=state.events.filter(e=>e.sessionId!==s.id);save();render()}};
+    m.appendChild(d);
+  });
+}
+function renderSports(m){
+  $('#periodTitle').textContent='Mes sports';
+  state.sports.forEach(sp=>{
+    const d=document.createElement('div');d.className='list';
+    d.innerHTML=`<div><b>${sp}</b></div><button>🗑️</button>`;
+    d.children[0].onclick=()=>{const v=prompt('Modifier :',sp);if(v){state.sports[state.sports.indexOf(sp)]=v;save();render()}};
+    d.children[1].onclick=()=>{if(confirm('Supprimer ?')){state.sports=state.sports.filter(x=>x!==sp);save();render()}};
+    m.appendChild(d);
+  });
+  const b=document.createElement('button');b.className='btn ghost';b.textContent='+ Ajouter un sport';
+  b.onclick=()=>{const v=prompt('Nom du sport :');if(v){state.sports.push(v);save();render()}};
+  m.appendChild(b);
+}
+
+/* ===== MODALS ===== */
+const overlay=$('#overlay'),modal=$('#modal');
+overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove('show')};
+function openDay(di){
+  const [y,mo,dd]=di.split('-').map(Number);
+  const d=new Date(y,mo-1,dd);
+  modal.innerHTML=`<h3>📅 ${fr.weekdays[(d.getDay()+6)%7]} ${dd} ${fr.months[mo-1]} ${y}</h3>
+    <div id="evList"></div>
+    <button class="btn" onclick="addEvent('${di}')">+ Ajouter une séance à ce jour</button>
+    <button class="btn ghost" onclick="toggleWater('${di}')">💧 Water : ${state.water[di]?'✓ bu 2,5L':'non bu'} (cliquer)</button>
+    <button class="btn ghost" onclick="toggleWork('${di}')">💼 Work : ${state.work[di]?'✓ travaillé':'pas travaillé'} (cliquer)</button>
+    <button class="btn ghost" onclick="overlay.classList.remove('show')">Fermer</button>`;
+  const list=modal.querySelector('#evList');
+  const evs=dayEvents(di);
+  if(!evs.length)list.innerHTML='<p style="color:var(--muted);font-size:.85rem">Repos 😴</p>';
+  evs.forEach(ev=>{
+    const ses=state.sessions.find(x=>x.id===ev.sessionId);if(!ses)return;
+    const b=document.createElement('div');b.className='evbtn'+(ev.done?' done':'');
+    b.innerHTML=`<span class="t">${ses.sport} • ${ses.name} • ${ses.dur}′ ${ev.done?'✅':''}</span><span>🗑️</span>`;
+    b.children[0].onclick=()=>{ev.done=!ev.done;save();openDay(di);render()};
+    b.children[1].onclick=e=>{e.stopPropagation();state.events=state.events.filter(x=>x.id!==ev.id);save();openDay(di);render()};
+    list.appendChild(b);
+  });
+  overlay.classList.add('show');
+}
+window.toggleWater=di=>{state.water[di]=!state.water[di];save();openDay(di);render()};
+window.toggleWork=di=>{state.work[di]=!state.work[di];save();openDay(di);render()};
+window.addEvent=di=>{
+  if(!state.sessions.length){openSession();return}
+  modal.innerHTML=`<h3>Choisir une séance</h3><div id="pick"></div>
+    <button class="btn ghost" onclick="openDay('${di}')">Retour</button>`;
+  const p=modal.querySelector('#pick');
+  state.sessions.forEach(s=>{
+    const b=document.createElement('div');b.className='evbtn';
+    b.innerHTML=`<span>${s.sport} • ${s.name} • ${s.dur}′</span>`;
+    b.onclick=()=>{state.events.push({id:Date.now()+Math.random(),date:di,sessionId:s.id,done:false});save();openDay(di);render()};
+    p.appendChild(b);
+  });
+};
+$('#fab').onclick=()=>{ if(view==='sessions')openSession(); else if(view==='sports'){const v=prompt('Nom du sport :');if(v){state.sports.push(v);save();render()}} else openSession(); };
+function openSession(s){
+  const isNew=!s;
+  modal.innerHTML=`<h3>${isNew?'➕ Nouvelle séance':'✏️ Modifier'}</h3>
+    <label>Nom</label><input id="fName" value="${s?s.name:''}" placeholder="Ex: Full body 30min">
+    <label>Sport</label><select id="fSport">${state.sports.map(x=>`<option ${s&&s.sport===x?'selected':''}>${x}</option>`).join('')}</select>
+    <label>Durée (min)</label><input id="fDur" type="number" value="${s?s.dur:30}">
+    <label>Lien (vidéo YouTube, etc.)</label><input id="fLink" value="${s?s.link||'':''}" placeholder="https://...">
+    <label>Description</label><textarea id="fDesc">${s?s.desc||'':''}</textarea>
+    ${isNew?'':'<button class="btn danger" id="fDel">Supprimer</button>'}
+    <button class="btn" id="fSave">💾 Enregistrer</button>
+    <button class="btn ghost" onclick="overlay.classList.remove('show')">Annuler</button>`;
+  overlay.classList.add('show');
+  modal.querySelector('#fSave').onclick=()=>{
+    const data={name:fName.value.trim(),sport:fSport.value,dur:+fDur.value||30,link:fLink.value.trim(),desc:fDesc.value.trim()};
+    if(!data.name)return alert('Nom requis');
+    if(isNew)state.sessions.push({id:Date.now(),...data});
+    else Object.assign(s,data);
+    save();overlay.classList.remove('show');view='sessions';
+    document.querySelectorAll('nav.views button').forEach(b=>b.classList.toggle('active',b.dataset.v==='sessions'));
+    render();
+  };
+  const del=modal.querySelector('#fDel');
+  if(del)del.onclick=()=>{state.sessions=state.sessions.filter(x=>x.id!==s.id);state.events=state.events.filter(e=>e.sessionId!==s.id);save();overlay.classList.remove('show');render()};
+}
+render();
+</script>
+</body>
+</html>
